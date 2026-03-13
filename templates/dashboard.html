@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fizzy Dashboard — {{ title }}</title>
+    <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+    <script>
+        if (typeof Plotly === 'undefined') {
+            document.addEventListener('DOMContentLoaded', function() {
+                if (typeof Plotly === 'undefined') {
+                    var b = document.createElement('div');
+                    b.style.cssText = 'background:#fff3cd;color:#856404;border:1px solid #ffc107;border-radius:8px;padding:1rem 1.5rem;margin:1.5rem 2rem;font-size:0.9rem';
+                    b.innerHTML = '<strong>Charts unavailable offline</strong> — This dashboard requires an internet connection to load the chart library (Plotly). Tables and summary data are still visible. Connect to the internet and reload to see all charts.';
+                    document.querySelector('.content').prepend(b);
+                }
+            });
+        }
+    </script>
+    <style>
+        :root {
+            --bg: #f8f9fa;
+            --card-bg: #ffffff;
+            --text: #1a1a1a;
+            --text-secondary: #6b7280;
+            --accent: #1976D2;
+            --accent-light: #e3f2fd;
+            --border: #e5e7eb;
+            --green: #16a34a;
+            --amber: #d97706;
+            --red: #dc2626;
+            --purple: #7c3aed;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+        }
+        .sticky-top {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background: var(--card-bg);
+        }
+        .header {
+            padding: 1rem 2rem 0.5rem;
+        }
+        .header h1 {
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+        .header .meta {
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+        }
+        .nav {
+            padding: 0.5rem 2rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.25rem;
+        }
+        .nav a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.75rem;
+            padding: 0.25rem 0.6rem;
+            border-radius: 4px;
+            transition: all 0.15s;
+        }
+        .nav a:hover {
+            background: var(--accent-light);
+            color: var(--accent);
+        }
+        .content { padding: 1.5rem 2rem; max-width: 1400px; margin: 0 auto; min-height: calc(100vh + 60vh); }
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+            gap: 0.75rem;
+            margin-bottom: 1.5rem;
+        }
+        .summary-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 0.875rem;
+            text-align: center;
+        }
+        .summary-card .number {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--accent);
+        }
+        .summary-card .number.green { color: var(--green); }
+        .summary-card .number.amber { color: var(--amber); }
+        .summary-card .number.red { color: var(--red); }
+        .summary-card .number.purple { color: var(--purple); }
+        .summary-card .label {
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+        .section {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            margin-bottom: 1.25rem;
+            overflow: hidden;
+            scroll-margin-top: var(--sticky-h, 8rem);
+        }
+        .section-title {
+            font-size: 0.875rem;
+            font-weight: 600;
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid var(--border);
+            background: #fafafa;
+        }
+        .section-body { padding: 0.75rem; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.825rem;
+        }
+        th {
+            text-align: left;
+            padding: 0.5rem 0.75rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            border-bottom: 2px solid var(--border);
+        }
+        td {
+            padding: 0.4rem 0.75rem;
+            border-bottom: 1px solid var(--border);
+        }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background: #f9fafb; }
+        td:first-child { font-family: monospace; color: var(--accent); font-weight: 500; }
+        .not-assigned { color: var(--red); font-size: 0.8em; }
+        footer {
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 0.7rem;
+            padding: 1.5rem 2rem;
+            border-top: 1px solid var(--border);
+        }
+    </style>
+</head>
+<body>
+    <div class="sticky-top">
+        <div class="header">
+            <h1>{{ title }}</h1>
+            <span class="meta">Generated {{ generated_at }}</span>
+        </div>
+        <div class="nav">
+            {% for section in sections %}
+            <a href="#{{ section.id }}">{{ section.title | truncate(30) }}</a>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="content">
+        <div class="summary-grid">
+            <div class="summary-card">
+                <div class="number">{{ summary.boards }}</div>
+                <div class="label">Boards</div>
+            </div>
+            <div class="summary-card">
+                <div class="number green">{{ summary.open_cards }}</div>
+                <div class="label">Open</div>
+            </div>
+            <div class="summary-card">
+                <div class="number">{{ summary.closed_cards }}</div>
+                <div class="label">Closed</div>
+            </div>
+            <div class="summary-card">
+                <div class="number amber">{{ summary.postponed_cards }}</div>
+                <div class="label">Postponed</div>
+            </div>
+            <div class="summary-card">
+                <div class="number {% if summary.unassigned_cards > 0 %}red{% endif %}">{{ summary.unassigned_cards }}</div>
+                <div class="label">Unassigned</div>
+            </div>
+            <div class="summary-card">
+                <div class="number purple">{{ summary.golden_cards }}</div>
+                <div class="label">Golden</div>
+            </div>
+            <div class="summary-card">
+                <div class="number">{{ summary.users }}</div>
+                <div class="label">Users</div>
+            </div>
+            <div class="summary-card">
+                <div class="number">{{ summary.steps_completed }}/{{ summary.steps_total }}</div>
+                <div class="label">Steps done</div>
+            </div>
+            <div class="summary-card">
+                <div class="number">{{ summary.comments }}</div>
+                <div class="label">Comments</div>
+            </div>
+        </div>
+
+        {% for section in sections %}
+        <div class="section" id="{{ section.id }}">
+            <div class="section-title">{{ section.title }}</div>
+            <div class="section-body">
+                {% if section.type == "chart" %}
+                    {{ section.html | safe }}
+                {% elif section.type == "table" %}
+                    <table>
+                        <thead>
+                            <tr>
+                                {% for h in section.headers %}
+                                <th>{{ h }}</th>
+                                {% endfor %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in section.rows %}
+                            <tr>
+                                {% for cell in row %}
+                                <td>{{ cell | safe }}</td>
+                                {% endfor %}
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <footer>
+        fizzy-dash &middot; Data extracted from Fizzy
+    </footer>
+    <script>
+        function updateStickyHeight() {
+            const el = document.querySelector('.sticky-top');
+            if (el) document.documentElement.style.setProperty('--sticky-h', el.offsetHeight + 16 + 'px');
+        }
+        updateStickyHeight();
+        window.addEventListener('resize', updateStickyHeight);
+    </script>
+</body>
+</html>
